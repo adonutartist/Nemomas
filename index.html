@@ -28,6 +28,13 @@
                 <input id="nameInput" type="text" maxlength="30" required>
                 <label for="messageInput">Your message or gift goes here :D</label>
                 <textarea id="messageInput" maxlength="200" rows="4" required></textarea>
+                <label for="imageInput">Add a picture (optional) :D</label>
+                <input
+                    id="imageInput"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif">
+                <img id="imagePreview" alt="Selected picture preview" hidden>
+                <p class="note">Keep it under 5 MB :></p>
                 <p id="formStatus" class="note" role="status" aria-live="polite"></p>
                 <p class="note">Everyone who visits this page can view it :D</p>
                 <button type="submit">Hang ya gift or message on the tree ;3</button>
@@ -36,12 +43,14 @@
         </dialog>
         <dialog id="readBox">
             <img id="readGift" alt="" width="80">
+            <img id="readImage" alt="Picture attached to this gift" hidden>
             <p id="readMessage"></p>
             <p id="readName" class="note"></p>
             <button id="closeButton" class="outline">close</button>
         </dialog>
         <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
         <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
         <script src="script.js"></script>
     </body>
 </html>

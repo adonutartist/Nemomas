@@ -232,3 +232,34 @@ dialog .outline {
 dialog .outline:hover {
     background: #dce9c8;
 }
+#form input[type="file"] {
+    width: 100%;
+    padding: 10px;
+    border: 2px dashed #9caa8b;
+    border-radius: 5px;
+    background: #fffaf0;
+    color: #183323;
+    font: inherit;
+    font-size: 14px;
+}
+#imagePreview {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    margin: 8px auto;
+    object-fit: contain;
+    border: 2px solid #9caa8b;
+    border-radius: 5px;
+}
+#imagePreview[hidden],
+#readImage[hidden] {
+    display: none;
+}
+#readImage {
+    display: block;
+    max-width: 100%;
+    max-height: 300px;
+    margin: 12px auto;
+    object-fit: contain;
+    border-radius: 5px;
+}

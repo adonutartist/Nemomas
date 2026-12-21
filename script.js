@@ -25,6 +25,12 @@ const readMessage = document.getElementById("readMessage");
 const readName = document.getElementById("readName");
 const closeButton = document.getElementById("closeButton");
 const formStatus = document.getElementById("formStatus");
+const storage = firebase.storage();
+const imageInput = document.getElementById("imageInput");
+const imagePreview = document.getElementById("imagePreview");
+const readImage = document.getElementById("readImage");
+let selectedImage = null;
+let previewURL = null;
 let tapX = 0;
 let tapY = 0;
 let giftCount = 0;
@@ -33,16 +39,23 @@ function showGift(gift) {
     const image = document.createElement("img");
     image.src = gift.picture;
     image.className = "gift";
+    image.alt = "Gift";
     image.style.left = gift.x + "%";
     image.style.top = gift.y + "%";
     image.addEventListener("click", function () {
         readGift.src = gift.picture;
         readMessage.textContent = gift.message;
         readName.textContent = "from " + gift.name;
+        readImage.hidden = !gift.image;
+        if (gift.image) {
+            readImage.src = gift.image;
+        } else {
+            readImage.removeAttribute("src");
+        }
         readBox.showModal();
     });
     tree.appendChild(image);
-    giftCount = giftCount + 1;
+    giftCount++;
     count.textContent = giftCount + " gifts on the tree :>";
 }
 notebook.on("child_added", function (snapshot) {
@@ -71,7 +84,7 @@ tree.addEventListener("click", function (event) {
     stopPlacing();
     writeBox.showModal();
 });
-form.addEventListener("submit", function (event) {
+form.addEventListener("submit", async function (event) {
     event.preventDefault();
     const picture = form.querySelector("input[name='gift']:checked").value;
     const name = nameInput.value.trim();
@@ -80,29 +93,97 @@ form.addEventListener("submit", function (event) {
         formStatus.textContent = "Please fill in both fields :>";
         return;
     }
-    formStatus.textContent = "Hanging your gift...";
     const submitButton = form.querySelector("button[type='submit']");
     submitButton.disabled = true;
-    notebook.push({
-        name: name,
-        message: message,
-        picture: picture,
-        x: tapX,
-        y: tapY
-    }, function (error) {
-        submitButton.disabled = false;
-        if (error) {
-            formStatus.textContent = "Couldn't hang your gift. Try again!";
-            return;
+    formStatus.textContent = "Hanging your gift...";
+    const giftRef = notebook.push();
+    let uploadedImageRef = null;
+    try {
+        let imageURL = "";
+        if (selectedImage) {
+            const extensions = {
+                "image/jpeg": "jpg",
+                "image/png": "png",
+                "image/webp": "webp",
+                "image/gif": "gif"
+            };
+            const extension = extensions[selectedImage.type];
+            uploadedImageRef = storage.ref("gift-images/" + giftRef.key + "." + extension);
+            await uploadedImageRef.put(selectedImage, {contentType: selectedImage.type});
+            imageURL = await uploadedImageRef.getDownloadURL();
         }
+        await giftRef.set({
+            name: name,
+            message: message,
+            picture: picture,
+            image: imageURL,
+            x: tapX,
+            y: tapY
+        });
         form.reset();
+        selectedImage = null;
+        if (previewURL) {
+            URL.revokeObjectURL(previewURL);
+            previewURL = null;
+        }
+        imagePreview.removeAttribute("src");
+        imagePreview.hidden = true;
         formStatus.textContent = "";
         writeBox.close();
-    });
+    } catch (error) {
+        console.error("Gift submission failed:", error);
+        if (uploadedImageRef) {
+            await uploadedImageRef.delete().catch(() => {});
+        }
+        formStatus.textContent =
+            "Couldn't hang your gift. Try again :c";
+    } finally {
+        submitButton.disabled = false;
+    }
 });
 formCancel.addEventListener("click", function () {
+    form.reset();
+    selectedImage = null;
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+        previewURL = null;
+    }
+    imagePreview.removeAttribute("src");
+    imagePreview.hidden = true;
+    formStatus.textContent = "";
     writeBox.close();
 });
 closeButton.addEventListener("click", function () {
     readBox.close();
+});
+imageInput.addEventListener("change", function () {
+    const file = imageInput.files[0];
+    if (previewURL) {
+        URL.revokeObjectURL(previewURL);
+        previewURL = null;
+    }
+    selectedImage = null;
+    imagePreview.hidden = true;
+    if (!file) return;
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif"
+    ];
+    if (!allowedTypes.includes(file.type)) {
+        formStatus.textContent = "That file isn't a supported image :c";
+        imageInput.value = "";
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        formStatus.textContent = "Keep your picture under 5 MB :>";
+        imageInput.value = "";
+        return;
+    }
+    selectedImage = file;
+    previewURL = URL.createObjectURL(file);
+    imagePreview.src = previewURL;
+    imagePreview.hidden = false;
+    formStatus.textContent = "";
 });
