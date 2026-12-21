@@ -25,7 +25,6 @@ const readMessage = document.getElementById("readMessage");
 const readName = document.getElementById("readName");
 const closeButton = document.getElementById("closeButton");
 const formStatus = document.getElementById("formStatus");
-const storage = firebase.storage();
 const imageInput = document.getElementById("imageInput");
 const imagePreview = document.getElementById("imagePreview");
 const readImage = document.getElementById("readImage");
@@ -95,28 +94,18 @@ form.addEventListener("submit", async function (event) {
     }
     const submitButton = form.querySelector("button[type='submit']");
     submitButton.disabled = true;
-    formStatus.textContent = "Hanging your gift...";
-    const giftRef = notebook.push();
-    let uploadedImageRef = null;
     try {
-        let imageURL = "";
+        let compressedImage = "";
         if (selectedImage) {
-            const extensions = {
-                "image/jpeg": "jpg",
-                "image/png": "png",
-                "image/webp": "webp",
-                "image/gif": "gif"
-            };
-            const extension = extensions[selectedImage.type];
-            uploadedImageRef = storage.ref("gift-images/" + giftRef.key + "." + extension);
-            await uploadedImageRef.put(selectedImage, {contentType: selectedImage.type});
-            imageURL = await uploadedImageRef.getDownloadURL();
+            formStatus.textContent = "Squishing your picture...";
+            compressedImage = await compressImage(selectedImage);
         }
-        await giftRef.set({
+        formStatus.textContent = "Hanging your gift...";
+        await notebook.push({
             name: name,
             message: message,
             picture: picture,
-            image: imageURL,
+            image: compressedImage,
             x: tapX,
             y: tapY
         });
@@ -132,11 +121,8 @@ form.addEventListener("submit", async function (event) {
         writeBox.close();
     } catch (error) {
         console.error("Gift submission failed:", error);
-        if (uploadedImageRef) {
-            await uploadedImageRef.delete().catch(() => {});
-        }
         formStatus.textContent =
-            "Couldn't hang your gift. Try again :c";
+            "Couldn't hang your gift. Try a smaller picture :c";
     } finally {
         submitButton.disabled = false;
     }
@@ -168,8 +154,7 @@ imageInput.addEventListener("change", function () {
     const allowedTypes = [
         "image/jpeg",
         "image/png",
-        "image/webp",
-        "image/gif"
+        "image/webp"
     ];
     if (!allowedTypes.includes(file.type)) {
         formStatus.textContent = "That file isn't a supported image :c";
@@ -187,3 +172,45 @@ imageInput.addEventListener("change", function () {
     imagePreview.hidden = false;
     formStatus.textContent = "";
 });
+async function compressImage(file) {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    let width = bitmap.width;
+    let height = bitmap.height;
+    const maxDimension = 1280;
+    if (width > maxDimension || height > maxDimension) {
+        const scale = maxDimension / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+    }
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    let quality = 0.85;
+    let blob;
+    while (quality >= 0.35) {
+        blob = await new Promise(resolve =>
+            canvas.toBlob(resolve, "image/jpeg", quality)
+        );
+
+        if (!blob) {
+            throw new Error("Image compression failed");
+        }
+
+        if (blob.size <= 90 * 1024) break;
+        quality -= 0.1;
+    }
+    if (blob.size > 90 * 1024) {
+        throw new Error("Image is too detailed to compress enough");
+    }
+    return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+}
