@@ -15,5 +15,33 @@
         </div>
         <button id="hangButton">Leave a gift or message for me :3</button>
         <button id="cancelButton" class="outline" hidden>Cancel :c</button>
+        <p id="hint" hidden>Tap the tree where you want to place ya gift!</p>
+        <dialog id="writeBox">
+            <form id="form">
+                <h2>Send me a gift or message :3</h2>
+                <p>Pick your wrapping:</p>
+                <div id="picker">
+                    <label><input type="radio" name="gift" value="gift1.png" checked><img src="gift1.png" alt="Gift 1"></label>
+                    <label><input type="radio" name="gift" value="gift2.png"><img src="gift2.png" alt="Gift 2"></label>
+                    <label><input type="radio" name="gift" value="gift3.png"><img src="gift3.png" alt="Gift 3"></label>
+                </div>
+                <label for="nameInput">Your Name goes here :></label>
+                <input id="nameInput" type="text" maxlength="30" required>
+                <label for="messageInput">Your message or gift goes here :D</label>
+                <textarea id="messageInput" maxlength="200" rows="4" required></textarea>
+                <p class="note">Everyone who visits this page can view it :D</p>
+                <button type="submit">Hang ya gift or message on the tree ;3</button>
+                <button type="button" id="formCancel" class="outline">cancel</button>
+            </form>
+        </dialog>
+        <dialog id="readBox">
+            <img id="readGift" alt="" width="80">
+            <p id="readMessage"></p>
+            <p id="readName" class="note"></p>
+            <button id="closeButton" class="outline">close</button>
+        </dialog>
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+        <script src="script.js"></script>
     </body>
 </html>
