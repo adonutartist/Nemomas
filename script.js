@@ -24,6 +24,7 @@ const readGift = document.getElementById("readGift");
 const readMessage = document.getElementById("readMessage");
 const readName = document.getElementById("readName");
 const closeButton = document.getElementById("closeButton");
+const formStatus = document.getElementById("formStatus");
 let tapX = 0;
 let tapY = 0;
 let giftCount = 0;
@@ -42,7 +43,7 @@ function showGift(gift) {
     });
     tree.appendChild(image);
     giftCount = giftCount + 1;
-    count.textContent = "gifts: " + giftCount;
+    count.textContent = giftCount + " gifts on the tree :>";
 }
 notebook.on("child_added", function (snapshot) {
     showGift(snapshot.val());
@@ -67,22 +68,37 @@ tree.addEventListener("click", function (event) {
     const box = tree.getBoundingClientRect();
     tapX = Math.round((event.clientX - box.left) / box.width * 100);
     tapY = Math.round((event.clientY - box.top) / box.height * 100);
- 
     stopPlacing();
     writeBox.showModal();
 });
 form.addEventListener("submit", function (event) {
     event.preventDefault();
     const picture = form.querySelector("input[name='gift']:checked").value;
+    const name = nameInput.value.trim();
+    const message = messageInput.value.trim();
+    if (!name || !message) {
+        formStatus.textContent = "Please fill in both fields :>";
+        return;
+    }
+    formStatus.textContent = "Hanging your gift...";
+    const submitButton = form.querySelector("button[type='submit']");
+    submitButton.disabled = true;
     notebook.push({
-        name: nameInput.value.trim(),
-        message: messageInput.value.trim(),
+        name: name,
+        message: message,
         picture: picture,
         x: tapX,
         y: tapY
+    }, function (error) {
+        submitButton.disabled = false;
+        if (error) {
+            formStatus.textContent = "Couldn't hang your gift. Try again!";
+            return;
+        }
+        form.reset();
+        formStatus.textContent = "";
+        writeBox.close();
     });
-    messageInput.value = "";
-    writeBox.close();
 });
 formCancel.addEventListener("click", function () {
     writeBox.close();
